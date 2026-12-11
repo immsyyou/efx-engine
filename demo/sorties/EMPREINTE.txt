@@ -1,0 +1,7 @@
+DÉMONSTRATION EFX 0.2.0-fidele — DONNÉES SYNTHÉTIQUES, horloge et latence SIMULÉES
+profil: demo-non-ratifie-2026-11-14 (ratifié: false)
+pas: 84
+sha256(trace.jsonl)   = 0253aeb9e67a438c371505e2045b93ba1807df831be068afdf096c1b8b13f34a
+sha256(parcours.csv)  = ff80d26bcaa43df3fb975cb4200b09e30f6ae469e542466df29880ade38a23f5
+registre d'audit : 95 événements, dernier maillon 2e891e73084193538cce30a84288c1f1258aed9cda508719f435fe35d26125d4, intégrité OK
+KPI: {"ticks":84,"decisionsWithAdaptation":43,"abstentions":{"sensor-confidence-below-theta":5},"transitions":{"enter":7,"exit":3},"rollbacks":{"max-duration":1,"abstention":5,"level-exit":6,"effect-negative":2},"latency":{"n":84,"p50":2,"p95":2,"max":70,"budgetMs":50,"withinBudget":true,"ticksOverBudget":1},"episodes":{"open":0,"effective":2,"ineffective":0,"harmful":1,"insufficient-data":4},"outcomes":{"error":6,"hesitation":0,"task-success":0,"task-failure":0,"helped":0,"not-helped":1},"thresholdOffset":-0.02,"rejectedSamples":{"out-of-physical-range":1,"unknown-signal":1}}

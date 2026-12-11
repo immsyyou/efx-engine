@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borne EFX fidèle</title>
+<!-- Hôte local de démonstration du moteur EFX 0.2.0-fidele. AUCUNE ressource réseau.
+     DONNÉES SYNTHÉTIQUES : aucun capteur réel, aucune personne réelle. -->
+<style>
+  :root {
+    --bg: #f3f4f6; --panel: #ffffff; --ink: #1f2937; --muted: #6b7280; --line: #d1d5db;
+    --accent: #2563eb; --warn: #b45309; --bad: #b91c1c; --ok: #15803d;
+    --k-bg: #eef1f5; --k-ink: #334155; --k-card: #ffffff; --k-line: #94a3b8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111827; --panel: #1f2937; --ink: #e5e7eb; --muted: #9ca3af; --line: #374151;
+      --accent: #60a5fa; --warn: #fbbf24; --bad: #f87171; --ok: #4ade80;
+      --k-bg: #1e293b; --k-ink: #e2e8f0; --k-card: #0f172a; --k-line: #475569;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bandeau { background: #7c2d12; color: #fff; padding: 8px 16px; font-weight: 600; }
+  .bandeau small { font-weight: 400; opacity: .9; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.1fr); gap: 16px; padding: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  h3 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  button { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  label { display: flex; gap: 6px; align-items: center; }
+  input[type=range] { width: 140px; }
+  .grid-mod { display: grid; grid-template-columns: 80px 1fr 60px auto; gap: 6px 10px; align-items: center; }
+  .stat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .lvl { display: flex; gap: 4px; }
+  .lvl i { flex: 1; height: 10px; border-radius: 3px; background: var(--line); }
+  .lvl i.on { background: var(--accent); }
+  .warn { color: var(--warn); } .bad { color: var(--bad); } .ok { color: var(--ok); }
+  pre#trace { max-height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 11px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+  ul.compact { margin: 4px 0; padding-left: 18px; }
+  code { font-size: 12px; }
+
+  /* ---------------- Borne (l'interface réellement adaptée) ---------------- */
+  #borne { background: var(--k-bg); color: var(--k-ink); border: 2px solid var(--k-line); border-radius: 10px; padding: 14px; font-size: 16px; transition: font-size .3s, background .3s; position: relative; overflow: hidden; }
+  #borne .promo { background: #f59e0b; color: #111; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; font-size: .85em; }
+  #borne .ticker { overflow: hidden; white-space: nowrap; font-size: .8em; color: var(--k-line); margin-bottom: 8px; }
+  #borne .ticker span { display: inline-block; padding-left: 100%; animation: defile 12s linear infinite; }
+  @keyframes defile { to { transform: translateX(-100%); } }
+  #borne .corps { display: flex; gap: 12px; }
+  #borne .principal { flex: 2; background: var(--k-card); border: 1px solid var(--k-line); border-radius: 8px; padding: 10px; }
+  #borne aside { flex: 1; border: 1px dashed var(--k-line); border-radius: 8px; padding: 8px; font-size: .8em; }
+  #borne .champ { border: 1px solid var(--k-line); border-radius: 6px; padding: 8px; margin: 8px 0; letter-spacing: .1em; }
+  #borne .aide { display: none; margin-top: 10px; background: #16a34a; color: #fff; border: 0; padding: 10px 14px; border-radius: 8px; font-size: 1em; }
+  #borne .notif-report { display: none; font-size: .75em; margin-top: 6px; }
+  /* adaptations DOM appliquées par l'hôte à partir des intentions du moteur */
+  #borne.a-text-enlarge { font-size: 22px; }
+  #borne.a-contrast-increase { background: #000; color: #ffeb3b; border-color: #ffeb3b; }
+  #borne.a-contrast-increase .principal { background: #000; border-color: #ffeb3b; }
+  #borne.a-contrast-increase .champ { border-color: #ffeb3b; }
+  #borne.a-layout-simplify aside { display: none; }
+  #borne.a-notifications-defer .promo { display: none; }
+  #borne.a-notifications-defer .notif-report { display: block; }
+  #borne.a-motion-reduce .ticker span { animation: none; padding-left: 0; }
+  #borne.a-help-offer .aide { display: inline-block; }
+</style>
+</head>
+<body>
+<div class="bandeau">DONNÉES SYNTHÉTIQUES — démonstration locale du moteur EFX 0.2.0-fidele. <small>Aucun capteur réel, aucune personne réelle ; paramètres NON RATIFIÉS. Rien ici ne valide un usage réel.</small></div>
+<main>
+  <section class="panel">
+    <h2>Borne simulée (hôte) — adaptations réellement appliquées au DOM</h2>
+    <div id="borne">
+      <div class="promo">Promotion : abonnez-vous à la lettre d'information !</div>
+      <div class="ticker"><span>Information trafic · Prochain départ quai 3 · Pensez à composter · Information trafic · Prochain départ quai 3</span></div>
+      <div class="corps">
+        <div class="principal">
+          <h3 style="margin-top:0;color:inherit;text-transform:none;letter-spacing:0;font-size:1.1em">Retrait de billet</h3>
+          <p>Saisissez votre référence de réservation (6 caractères).</p>
+          <div class="champ">[ A B C 1 2 3 ]</div>
+          <button type="button">Valider</button>
+          <div><button class="aide" type="button">Besoin d'aide ? Un guide pas à pas</button></div>
+          <div class="notif-report">Promotions retenues pendant le report : <span id="nbReport">0</span></div>
+        </div>
+        <aside>Options avancées · Langues (14) · Offres partenaires · Programme fidélité · Réclamations</aside>
+      </div>
+    </div>
+    <h3>Intentions actives (moteur → hôte)</h3>
+    <div id="intents"><em>aucune</em></div>
+    <h3>Derniers retraits (rollback) et causes</h3>
+    <ul class="compact" id="retraits"><li><em>aucun</em></li></ul>
+  </section>
+
+  <section class="panel">
+    <h2>Commandes</h2>
+    <div class="row">
+      <button class="primary" id="btnScenario">Lire le scénario (84 s simulées)</button>
+      <button id="btnManuel">Mode manuel</button>
+      <button id="btnPause">Pause</button>
+      <label>vitesse <select id="vitesse"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select></label>
+      <button id="btnRaz">Nouvelle session</button>
+    </div>
+    <div class="row"><label>Difficulté synthétique (mode manuel) <input id="difficulte" type="range" min="0" max="1" step="0.01" value="0.1"> <code id="dVal">0.10</code></label></div>
+    <h3>Capteurs simulés (confiance déclarée, branchement)</h3>
+    <div class="grid-mod" id="mods"></div>
+    <h3>Rétroaction de la personne / mesures de résultat (module 6)</h3>
+    <div class="row">
+      <button data-out="helped">Cela m'a aidé</button>
+      <button data-out="not-helped">Cela ne m'aide pas</button>
+      <button data-out="error">Erreur de saisie</button>
+      <button data-out="task-success">Tâche réussie</button>
+    </div>
+
+    <h3>État du moteur</h3>
+    <div class="stat">
+      <div><span>S(t)</span><b id="vS">–</b></div>
+      <div><span>C<sub>s</sub>(t) / θ</span><b id="vC">–</b></div>
+      <div><span>niveau</span><b id="vL">0</b><div class="lvl" id="lvl"><i></i><i></i><i></i></div></div>
+      <div><span>mode dérivé</span><b id="vM" style="font-size:13px">normal</b></div>
+    </div>
+    <div class="row" id="vAbst"></div>
+    <div class="stat" style="margin-top:8px">
+      <div><span>latence décision P95</span><b id="vLd">–</b></div>
+      <div><span>latence bout en bout P50</span><b id="vE50">–</b></div>
+      <div><span>latence bout en bout P95</span><b id="vE95">–</b></div>
+      <div><span>budget L</span><b id="vBud">–</b></div>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin:6px 0">Bout en bout = génération des échantillons simulés → décision du moteur → classes DOM appliquées → rendu (après requestAnimationFrame). Mesuré dans ce navigateur, sur cette machine : ce n'est pas une preuve de performance.</p>
+    <h3>Trace (dernière décision) <button id="btnExport" style="float:right">Exporter la trace (JSONL)</button></h3>
+    <pre id="trace">—</pre>
+  </section>
+</main>
+<script src="hote/efx-fidele.iife.js"></script>
+<script>
+"use strict";
+(function () {
+  var E = window.EfxFidele;
+  var T0 = 1700000000000;
+  var MAP = { "ui.text.enlarge": "a-text-enlarge", "ui.contrast.increase": "a-contrast-increase", "ui.layout.simplify": "a-layout-simplify",
+              "ui.notifications.defer": "a-notifications-defer", "ui.motion.reduce": "a-motion-reduce", "ui.help.offer": "a-help-offer" };
+  var borne = document.getElementById("borne");
+  var engine, capteurs, ctrl, t, k, timer = null, mode = "manuel", traces = [], e2e = [], deferred = 0, retraits = [];
+
+  function nouvelleSession() {
+    stop();
+    engine = new E.EfxEngine({ profile: E.DEMO_PROFILE_NON_RATIFIE, clock: new E.FakeClock(T0) });
+    capteurs = new E.SyntheticSensors(20251114);
+    ctrl = E.controlesInitiaux();
+    t = T0; k = 0; traces = []; e2e = []; deferred = 0; retraits = [];
+    appliquer([]); renderMods(); afficher(null);
+    document.getElementById("vBud").textContent = E.DEMO_PROFILE_NON_RATIFIE.latency.budgetMs + " ms";
+  }
+
+  function renderMods() {
+    var box = document.getElementById("mods"); box.innerHTML = "";
+    ["ui", "bio", "context"].forEach(function (m) {
+      var c = ctrl[m];
+      var lab = document.createElement("span"); lab.textContent = m;
+      var r = document.createElement("input"); r.type = "range"; r.min = 0; r.max = 1; r.step = 0.05; r.value = c.confidence;
+      var v = document.createElement("code"); v.textContent = Number(c.confidence).toFixed(2);
+      r.oninput = function () { c.confidence = Number(r.value); v.textContent = Number(r.value).toFixed(2); };
+      var b = document.createElement("button"); b.textContent = c.connected ? "Débrancher" : "Rebrancher";
+      b.onclick = function () { c.connected = !c.connected; b.textContent = c.connected ? "Débrancher" : "Rebrancher"; };
+      box.appendChild(lab); box.appendChild(r); box.appendChild(v); box.appendChild(b);
+    });
+  }
+
+  function pct(arr, p) { if (!arr.length) return NaN; var s = arr.slice().sort(function (a, b) { return a - b; }); return s[Math.max(1, Math.ceil(p / 100 * s.length)) - 1]; }
+
+  // Applique RÉELLEMENT les intentions du moteur au DOM (et retire celles qui ne sont plus actives)
+  function appliquer(intents) {
+    var want = {}; intents.forEach(function (i) { if (MAP[i]) want[MAP[i]] = true; });
+    Object.keys(MAP).forEach(function (i) { borne.classList.toggle(MAP[i], !!want[MAP[i]]); });
+    if (want["a-notifications-defer"]) { deferred++; document.getElementById("nbReport").textContent = String(deferred); }
+    document.getElementById("intents").innerHTML = intents.length ? intents.map(function (i) { return "<code>" + i + "</code>"; }).join(" ") : "<em>aucune</em>";
+  }
+
+  function tick(pas) {
+    var gen0 = performance.now();
+    var t1 = t + 1000;
+    var d = pas ? pas.d : Number(document.getElementById("difficulte").value);
+    if (pas && pas.controls) { Object.keys(pas.controls).forEach(function (m) { Object.assign(ctrl[m], pas.controls[m]); }); renderMods(); }
+    var signals = capteurs.samplesBetween(t, t1, d, ctrl);
+    if (pas && pas.inject) pas.inject.forEach(function (s) { var x = Object.assign({}, s); var av = x.avantMs; delete x.avantMs; x.ts_ms = t1 - av; signals.push(x); });
+    if (pas && pas.outcomes) pas.outcomes.forEach(function (o) { engine.reportOutcome({ ts_ms: t1 - o.avantMs, kind: o.kind }); });
+    var dec = engine.process({ ts_ms: t1, signals: signals });
+    t = t1;
+    var intents = dec.actions.map(function (a) { return a.meta.intent; });
+    appliquer(intents);
+    dec.removed.forEach(function (r) { retraits.unshift("t+" + ((t - T0) / 1000) + " s : " + r.intent + " — " + r.cause); });
+    retraits = retraits.slice(0, 8);
+    requestAnimationFrame(function () {
+      e2e.push(performance.now() - gen0); if (e2e.length > 500) e2e.shift();
+      afficher(dec);
+    });
+    traces.push(E.canonicalJson(Object.assign({ hote: { phase: pas ? pas.phase : "manuel", difficulte: d } }, dec.trace)));
+  }
+
+  function afficher(dec) {
+    var f = function (x) { return x === null || x === undefined ? "–" : Number(x).toFixed(3); };
+    document.getElementById("vS").textContent = dec ? f(dec.score) : "–";
+    document.getElementById("vC").textContent = dec ? f(dec.confidence) + " / " + E.DEMO_PROFILE_NON_RATIFIE.abstention.theta : "–";
+    document.getElementById("vL").textContent = dec ? dec.level : 0;
+    document.querySelectorAll("#lvl i").forEach(function (el, i) { el.classList.toggle("on", !!dec && dec.level > i); });
+    document.getElementById("vM").textContent = dec ? dec.mode : "normal";
+    document.getElementById("vAbst").innerHTML = !dec ? "" : dec.abstained
+      ? '<span class="bad">ABSTENTION (' + dec.abstainReason + ") — aucune adaptation appliquée</span>"
+      : '<span class="ok">décision au tick ' + dec.seq + " (transition " + dec.transition + ")</span>" + (dec.latency.tickOverBudget ? ' <span class="warn">latence au-delà de L</span>' : "");
+    document.getElementById("vLd").textContent = dec ? dec.latency.p95.toFixed(2) + " ms" : "–";
+    document.getElementById("vE50").textContent = e2e.length ? pct(e2e, 50).toFixed(1) + " ms" : "–";
+    var p95 = pct(e2e, 95), el95 = document.getElementById("vE95");
+    el95.textContent = e2e.length ? p95.toFixed(1) + " ms" : "–";
+    el95.className = e2e.length && p95 >= E.DEMO_PROFILE_NON_RATIFIE.latency.budgetMs ? "warn" : "";
+    document.getElementById("retraits").innerHTML = retraits.length ? retraits.map(function (r) { return "<li>" + r + "</li>"; }).join("") : "<li><em>aucun</em></li>";
+    if (dec) {
+      var tr = dec.trace;
+      document.getElementById("trace").textContent = JSON.stringify({ seq: tr.seq, t: tr.t, Cs: tr.Cs, theta: tr.theta, modalities: tr.modalities, axes: tr.axes, S: tr.S,
+        abstention: tr.abstention, level: tr.level, adaptations: tr.adaptations, feedback: tr.feedback, latency: tr.latency, rejected: tr.rejected,
+        contributions: tr.contributions }, null, 1);
+    }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  function lancer(fn) { stop(); timer = setInterval(fn, 1000 / Number(document.getElementById("vitesse").value)); }
+
+  document.getElementById("btnScenario").onclick = function () {
+    nouvelleSession(); mode = "scenario";
+    lancer(function () { if (k >= E.PARCOURS.length) { stop(); return; } tick(E.PARCOURS[k++]); });
+  };
+  document.getElementById("btnManuel").onclick = function () { mode = "manuel"; lancer(function () { tick(null); }); };
+  document.getElementById("btnPause").onclick = stop;
+  document.getElementById("btnRaz").onclick = nouvelleSession;
+  document.getElementById("difficulte").oninput = function (e) { document.getElementById("dVal").textContent = Number(e.target.value).toFixed(2); };
+  document.querySelectorAll("button[data-out]").forEach(function (b) {
+    b.onclick = function () { var r = engine.reportOutcome({ ts_ms: t + 1, kind: b.getAttribute("data-out") }); b.title = r.episodeId ? "attribué à " + r.episodeId : "aucun épisode actif"; };
+  });
+  document.getElementById("btnExport").onclick = function () {
+    var blob = new Blob([traces.join("\n") + "\n"], { type: "application/x-ndjson" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "trace-efx-fidele-synthetique.jsonl"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  };
+  nouvelleSession();
+  // hote-borne.html#auto : lecture automatique du scénario (borne en libre-service)
+  if (typeof location !== "undefined" && /auto/.test(location.hash || "")) document.getElementById("btnScenario").onclick();
+})();
+</script>
+</body>
+</html>

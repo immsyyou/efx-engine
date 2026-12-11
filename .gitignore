@@ -1,0 +1,34 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+dist-browser/
+*.tgz
+
+# test
+coverage/
+.nyc_output/
+
+# editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# env (this library has no env requirements; defensive)
+.env
+.env.*
+!.env.example
+
+# cache vitest local (copie de travail efx-2025-fidele)
+.vitest-cache/
+.scratch/

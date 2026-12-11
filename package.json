@@ -1,0 +1,79 @@
+{
+  "name": "@immsy/efx-engine",
+  "version": "0.2.0",
+  "description": "EFX™ — deterministic engine that adapts a human–machine interface to the momentary state of the person (confidence-weighted fusion, abstention, levels 0–3 with hysteresis, exact rollback, auditable trace).",
+  "license": "MIT",
+  "author": {
+    "name": "Ramona Adriana Olteanu",
+    "email": "info@immsy.com",
+    "url": "https://github.com/immsyyou"
+  },
+  "homepage": "https://github.com/immsyyou/efx-engine#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/immsyyou/efx-engine.git"
+  },
+  "bugs": {
+    "url": "https://github.com/immsyyou/efx-engine/issues"
+  },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/immsyyou"
+  },
+  "keywords": [
+    "efx",
+    "adaptive-ui",
+    "human-machine-interface",
+    "hci",
+    "accessibility",
+    "cognitive-load",
+    "deterministic",
+    "hysteresis"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:conformance": "vitest run src/conformance",
+    "example:basic": "tsx examples/basic-usage.ts",
+    "example:wearables": "tsx examples/with-wearables.ts",
+    "example:ui": "tsx examples/with-ui-adapt.ts",
+    "bundle:browser-esm": "esbuild src/browser-bundle.ts --bundle --format=esm --target=es2022 --platform=browser --minify --outfile=dist-browser/efx-engine.esm.js",
+    "bundle:browser-iife": "esbuild src/browser-bundle.ts --bundle --format=iife --global-name=EfxBundle --target=es2019 --platform=browser --outfile=dist-browser/efx-engine.iife.js",
+    "bundle:all": "npm run bundle:browser-esm && npm run bundle:browser-iife",
+    "prepack": "npm run clean && npm run build && npm test",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.demo.json",
+    "test:fidele": "vitest run src/fidele src/mechanisms demo",
+    "bundle:demo": "sh demo/hote/construire-bundle.sh",
+    "demo": "EFX_SANS_NAVIGATEUR=1 sh demo/LANCER-DEMO.command"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@noble/ed25519": "^2.1.0",
+    "@noble/hashes": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}

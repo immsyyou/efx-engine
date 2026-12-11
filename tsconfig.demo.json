@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": ".", "noEmit": true },
+  "include": ["src/**/*", "demo/scenario/**/*.ts", "demo/hote/entree-navigateur.ts"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "src/**/__tests__/**"]
+}
